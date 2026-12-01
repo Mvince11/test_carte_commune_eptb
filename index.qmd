@@ -1,0 +1,260 @@
+---
+title: ""
+pagetitle: "Observatoire de la vulnérabilité aux inondations Vienne - Clain"
+lang: fr
+back-to-top-navigation: false
+format:
+  html:
+    page-layout: custom
+    toc: false
+---
+
+```{=html}
+<script>document.documentElement.classList.add('page-intro');</script>
+
+<script>
+(function () {
+
+  /* ===================== RÉGLAGES ===================== */
+  const CIBLE = "accueil.html";
+  const TITRE_A = 4;                 // secondes : le titre apparaît
+  const BOUCLE = true;               // true : la vidéo tourne en boucle jusqu'au clic sur « Entrer »
+  const FONDU = 0.8;                 // secondes : fondu au noir au raccord fin/début de la boucle
+  const ENTRER_AUTO_APRES = 0;       // seulement si BOUCLE = false : secondes après la fin de la vidéo (0 = jamais)
+  const CLE = "intro_vue";
+  /* ==================================================== */
+
+  // Sécurité anti-boucle : ce script n'agit que sur index.html, jamais sur accueil.html ni ailleurs
+  const fichier = location.pathname.split("/").pop();
+  if (fichier !== "" && fichier !== "index.html") return;
+
+  // Pour revoir l'intro : index.html?intro
+  try { if (location.search.indexOf("intro") !== -1) sessionStorage.removeItem(CLE); } catch (e) {}
+
+  // Déjà vue pendant cette visite : direction l'accueil, avant même de charger la vidéo
+  try {
+    if (sessionStorage.getItem(CLE)) {
+      document.documentElement.classList.add("intro-passee");
+      location.replace(CIBLE);
+      return;
+    }
+    // Marquée dès le début : un clic sur « Accueil » ne la rejoue jamais
+    sessionStorage.setItem(CLE, "1");
+  } catch (e) {}
+
+  document.addEventListener("DOMContentLoaded", function () {
+    const intro = document.getElementById("intro");
+    const video = document.getElementById("introVideo");
+
+    // replace() : l'intro ne reste pas dans l'historique, le bouton Retour ne la rejoue pas
+    const entrer = () => location.replace(CIBLE);
+
+    intro.querySelectorAll("[data-entrer]").forEach(a => a.addEventListener("click", e => {
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      entrer();
+    }));
+
+    const afficherTitre = () => intro.classList.add("fin");
+
+    // Mouvement réduit : pas de vidéo, titre et bouton tout de suite
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      video.remove();
+      afficherTitre();
+      return;
+    }
+
+    video.loop = BOUCLE;
+
+    // Une fois la lecture lancée, le fond devient uni : le fondu de raccord passe par le noir, pas par la photo
+    video.addEventListener("playing", () => intro.classList.add("lecture"));
+
+    video.addEventListener("timeupdate", () => {
+      if (video.currentTime >= TITRE_A) afficherTitre();       // le titre reste ensuite affiché pendant toute la boucle
+      if (BOUCLE && video.duration) {
+        // Fondu au noir juste avant le retour au début : l'image sèche ne surgit pas brutalement
+        video.classList.toggle("coupure", video.duration - video.currentTime < FONDU);
+      }
+    });
+
+    video.addEventListener("ended", () => {
+      afficherTitre();
+      if (ENTRER_AUTO_APRES > 0) setTimeout(entrer, ENTRER_AUTO_APRES * 1000);
+    });
+
+    // Fichier introuvable ou lecture refusée : titre et bouton immédiats
+    video.addEventListener("error", afficherTitre);
+    const source = video.querySelector("source");
+    if (source) source.addEventListener("error", afficherTitre);
+
+    const lecture = video.play();
+    if (lecture && lecture.catch) lecture.catch(afficherTitre);
+  });
+
+})();
+</script>
+
+<div class="intro" id="intro">
+
+  <video class="intro-video" id="introVideo" autoplay muted playsinline preload="auto"
+         disablepictureinpicture poster="Images/intro_poster.jpg">
+    <source src="video_intro.mp4" type="video/mp4">
+  </video>
+
+  <div class="intro-voile"></div>
+
+  <!-- Titre : apparaît dans les dernières secondes, quand le centre de l'image est dégagé -->
+  <div class="intro-centre">
+    <h1 class="intro-titre">Observatoire de la vulnérabilité aux inondations Vienne - Clain</h1>
+    <p class="intro-sous">Comprendre les risques, anticiper les vulnérabilités</p>
+    <a class="intro-btn" href="accueil.html" data-entrer>Entrer dans l'observatoire</a>
+  </div>
+
+  <!-- Disponible dès le début de la vidéo -->
+  <a class="intro-passer" href="accueil.html" data-entrer>Passer l'introduction</a>
+
+</div>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Lora:wght@600&display=swap');
+
+/* La page d'intro remplace tout l'écran : pas de navbar, pas de pied de page, pas de défilement */
+.intro-passee .intro { display: none !important; }
+.page-intro,
+.page-intro body { overflow: hidden; }
+.page-intro #quarto-header,
+.page-intro footer.footer,
+.page-intro .nav-footer { display: none !important; }
+.page-intro #quarto-content,
+.page-intro main.content { margin: 0 !important; padding: 0 !important; }
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  overflow: hidden;
+  color: #fff;
+  /* Visible pendant le chargement de la vidéo, ou si elle est absente ou bloquée */
+  background:
+    linear-gradient(180deg, rgba(20, 32, 64, .80), rgba(67, 84, 129, .90)),
+    url("Images/crue_poitiers.jpg") center / cover no-repeat;
+  font-family: Avenir, "Segoe UI", system-ui, sans-serif;
+}
+
+/* ----- Vidéo plein écran ----- */
+.intro-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 55% 50%;     /* sur téléphone vertical, recadre un peu à droite du centre */
+}
+
+.intro.lecture { background: #0b1a30; }
+.intro-video { transition: opacity .8s ease; }
+.intro-video.coupure { opacity: 0; }
+
+/* Voile sombre : s'accentue à la fin pour la lisibilité du titre */
+.intro-voile {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 20, 40, .22);
+  transition: background 1.2s ease;
+}
+.intro.fin .intro-voile { background: rgba(8, 20, 40, .50); }
+
+/* ----- Titre central ----- */
+.intro-centre {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 clamp(20px, 8vw, 120px);
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;                       /* le bouton n'est pas focalisable tant qu'il est caché */
+  transition: opacity .9s ease, visibility 0s linear .9s;
+}
+.intro.fin .intro-centre {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .9s ease;
+}
+
+.intro-titre {
+  max-width: 20ch;
+  margin: 0 0 .45em;
+  font-family: "Lora", Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(2rem, 5.4vw, 4rem);
+  line-height: 1.1;
+  letter-spacing: -.01em;
+  text-wrap: balance;
+  color: #fff;
+  border: 0;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .45);
+}
+
+.intro-sous {
+  max-width: 32em;
+  margin: 0 0 clamp(20px, 4vh, 36px);
+  font-size: clamp(1.05rem, 2vw, 1.4rem);
+  line-height: 1.45;
+  color: rgba(255, 255, 255, .95);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, .45);
+}
+
+.intro-btn {
+  display: inline-block;
+  padding: .85em 1.7em;
+  border-radius: 999px;
+  background: #fff;
+  color: #0b2540 !important;
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-decoration: none !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .3);
+  transition: background .2s ease, transform .2s ease;
+}
+.intro-btn:hover { background: #e6f4fb; transform: translateY(-2px); }
+.intro-btn:focus-visible,
+.intro-passer:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* ----- Lien pour passer l'introduction ----- */
+.intro-passer {
+  position: absolute;
+  right: clamp(16px, 3vw, 36px);
+  bottom: clamp(16px, 3vh, 32px);
+  padding: .55em 1.1em;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .18);
+  border: 1px solid rgba(255, 255, 255, .55);
+  backdrop-filter: blur(6px);
+  color: #fff !important;
+  font-size: .95rem;
+  font-weight: 600;
+  text-decoration: none !important;
+  opacity: 0;
+  animation: apparaitre .6s ease 1.5s forwards;
+  transition: background .2s ease;
+}
+.intro-passer:hover { background: rgba(255, 255, 255, .32); }
+.intro.fin .intro-passer { opacity: 0 !important; pointer-events: none; animation: none; }
+
+@keyframes apparaitre { to { opacity: 1; } }
+
+@media (max-height: 460px) {
+  .intro-titre { font-size: 1.6rem; }
+  .intro-sous { margin-bottom: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-video { display: none; }
+  .intro-passer { animation: none; opacity: 1; }
+}
+</style>
+
+```

@@ -1,0 +1,9 @@
+# Réglages communs à toutes les pages de ce dossier :
+# chaque page n'a plus besoin de les répéter dans son en-tête.
+lang: fr
+back-to-top-navigation: false
+format:
+  html:
+    page-layout: custom
+    sidebar-width: 0px
+    include-in-header: ../assets/entete-carte.html
